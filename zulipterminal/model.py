@@ -432,13 +432,20 @@ class Model:
         # FIXME: Version 2: call endpoint with ping_only=True only when
         #        needed, and rely on presence events to update
         while True:
-            response = self.client.update_presence(
-                request={
-                    # TODO: Determine `status` from terminal tab focus.
-                    "status": "active" if self.new_user_input else "idle",
-                    "new_user_input": self.new_user_input,
-                }
-            )
+            request = {
+                # TODO: Determine `status` from terminal tab focus.
+                "status": "active" if self.new_user_input else "idle",
+                "new_user_input": self.new_user_input,
+            }
+            try:
+                response = self.client.update_presence(request)
+            except Exception:
+                import sys
+
+                self.controller.raise_exception_in_main_thread(
+                    sys.exc_info(), critical=False
+                )
+
             self.new_user_input = False
 
             if response["result"] == "success":
@@ -448,6 +455,7 @@ class Model:
                     view = self.controller.view
                     view.users_view.update_user_list(user_list=self.users)
                     view.middle_column.update_message_list_status_markers()
+
             time.sleep(self.server_presence_ping_interval_secs)
 
     @asynch
