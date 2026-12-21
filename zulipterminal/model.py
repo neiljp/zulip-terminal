@@ -423,27 +423,24 @@ class Model:
             )
         )
 
-    def _notify_server_of_presence(self) -> Dict[str, Any]:
-        response = self.client.update_presence(
-            request={
-                # TODO: Determine `status` from terminal tab focus.
-                "status": "active" if self.new_user_input else "idle",
-                "new_user_input": self.new_user_input,
-            }
-        )
-        self.new_user_input = False
-        return response
-
     @asynch
     def _start_presence_updates(self) -> None:
         """
-        Call `_notify_server_of_presence` every minute (version 1a).
-        Use 'response' to update user list (version 1b).
+        Indicate active user presence to server.
+        Update user presence data from response.
         """
         # FIXME: Version 2: call endpoint with ping_only=True only when
         #        needed, and rely on presence events to update
         while True:
-            response = self._notify_server_of_presence()
+            response = self.client.update_presence(
+                request={
+                    # TODO: Determine `status` from terminal tab focus.
+                    "status": "active" if self.new_user_input else "idle",
+                    "new_user_input": self.new_user_input,
+                }
+            )
+            self.new_user_input = False
+
             if response["result"] == "success":
                 self.initial_data["presences"] = response["presences"]
                 self._update_users_data_from_initial_data()
